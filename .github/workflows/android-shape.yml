@@ -1,0 +1,70 @@
+name: Android (Shape)
+
+on:
+  push:
+    branches: [shape]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-shape
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Android (${{ matrix.abi }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: krdlab/setup-haxe@master
+        with:
+          haxe-version: 4.3.7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: "21"
+
+      - name: Setup Android SDK
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.3.13750724"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+
+      - name: Install libraries
+        run: |
+          chmod +x ./setup/unish-lib.sh
+          ./setup/unish-lib.sh
+
+      - name: Configure Lime
+        run: |
+          haxelib run lime setup android
+          haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
+          haxelib run lime config ANDROID_NDK_ROOT "$ANDROID_NDK_ROOT"
+          haxelib run lime config JAVA_HOME "$JAVA_HOME"
+
+      - name: Build APK
+        run: |
+          case "${{ matrix.abi }}" in
+            arm64-v8a) FLAG=-ONLY_ARM64 ;;
+            armeabi-v7a) FLAG=-ONLY_ARMV7 ;;
+          esac
+          haxelib run lime build Project.xml android -release -DHXCPP_IGNORE_WARNINGS \
+            -D officialBuild -D "android_abi=${{ matrix.abi }}" $FLAG
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: ShapeEngine-${{ matrix.abi }}
+          path: export/release/android/bin/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
