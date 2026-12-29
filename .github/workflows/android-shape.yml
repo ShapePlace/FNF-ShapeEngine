@@ -25,27 +25,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Apply Shape Engine branding
-        run: |
-          KT=source/mobile/android/app/src/main/kotlin/engine/launcher/EngineLauncherActivity.kt
-          sed -i 's/if (!showLauncher) {/if (!showLauncher || true) {/' "$KT"
-          grep -q 'showLauncher || true' "$KT"
-          sed -i '/<app title=/s/Plus Engine"/Shape Engine"/' Project.xml
-          grep -q 'Shape Engine"' Project.xml
-
-          if [ -f shape-icon.png ]; then
-            sudo apt-get update && sudo apt-get install -y imagemagick
-            RES=art/icons/android/res
-            for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
-              IFS=: read -r name small big <<< "$d"
-              out="$RES/mipmap-$name"
-              inner=$((big * 52 / 100))
-              full=$((small * 90 / 100))
-              convert shape-icon.png -trim +repage -resize ${full}x${full} -background none -gravity center -extent ${small}x${small} "PNG32:$out/ic_launcher.png"
-              convert shape-icon.png -trim +repage -resize ${inner}x${inner} -background none -gravity center -extent ${big}x${big} "PNG32:$out/ic_launcher_foreground.png"
-              convert -size ${big}x${big} xc:white "PNG32:$out/ic_launcher_background.png"
-              convert -size ${big}x${big} xc:white \( "$out/ic_launcher_foreground.png" -background black -flatten -channel R -separate +channel -level 0,47% \) -alpha off -compose CopyOpacity -composite "PNG32:$out/ic_launcher_monochrome.png"
-            done
-          fi
+        run: python3 shape/brand.py
 
       - uses: krdlab/setup-haxe@master
         with:
