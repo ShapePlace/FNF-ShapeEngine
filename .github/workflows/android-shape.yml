@@ -33,6 +33,7 @@ jobs:
           grep -q 'Shape Engine"' Project.xml
 
           if [ -f shape-icon.png ]; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
             RES=art/icons/android/res
             for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
               IFS=: read -r name small big <<< "$d"
