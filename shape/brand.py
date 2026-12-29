@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Turns a Plus Engine checkout into Shape Engine during the build. Credits are left untouched."""
-import pathlib, re, shutil, subprocess
+import pathlib, re, runpy, shutil, subprocess
 
 REPO = "ShapePlace/FNF-ShapeEngine"
 PACKAGE = "com.shapeplace.shapeengine"
@@ -56,5 +56,8 @@ if pathlib.Path("shape-icon.png").exists():
             "-compose", "CopyOpacity", "-composite", f"PNG32:{out}/ic_launcher_monochrome.png")
 else:
     print("shape-icon.png not found, keeping the old icon")
+
+# Portrait screen and vertical note layout
+runpy.run_path("shape/vertical.py")
 
 print("Shape Engine branding applied")
